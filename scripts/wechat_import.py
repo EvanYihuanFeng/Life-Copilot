@@ -6,7 +6,6 @@ forwarding message and are never promoted to timeline events.
 """
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import json
 import os
@@ -17,6 +16,13 @@ import re
 import tempfile
 from urllib.parse import quote
 import zipfile
+
+if os.name == 'nt':
+    import errno
+    import msvcrt
+    import time
+else:
+    import fcntl
 
 MESSAGE = re.compile(r"(?m)^·(?P<sender>[^\n]+)\n(?P<stamp>\d{4}[-/]\d{1,2}[-/]\d{1,2} +\d{1,2}:\d{2})(?:\r?$)")
 IMAGE_SUFFIXES = {'.jpg', '.jpeg', '.png', '.gif', '.webp', '.heic'}
@@ -159,8 +165,21 @@ def import_exports(root: Path, *, dry_run=False):
     if dry_run:
         return _import(root, output, incoming, dry_run=True)
     output.mkdir(parents=True, exist_ok=True)
-    with (output / '.import.lock').open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
+    with (output / '.import.lock').open('a+b') as lock:
+        if os.name == 'nt':
+            # All importers lock byte zero, even when the file is empty.
+            # Closing the handle releases the lock on both platforms.
+            lock.seek(0)
+            while True:
+                try:
+                    msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+                    break
+                except OSError as exc:
+                    if exc.errno != errno.EACCES:
+                        raise
+                    time.sleep(0.1)
+        else:
+            fcntl.flock(lock, fcntl.LOCK_EX)
         return _import(root, output, incoming, dry_run=False)
 
 

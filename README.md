@@ -7,6 +7,34 @@
 
 Life Copilot is Henry's local personal operating system. It is not a task app, not a scheduler, and not a database. It is a small set of files and scripts that help an AI assistant read the right local evidence, preserve provenance, and suggest the smallest useful next step.
 
+## Windows quick start
+
+Open PowerShell in the repository folder. The local diary commands run with Python 3.13 and its standard library:
+
+```powershell
+python -X utf8 scripts/copilot.py --help
+```
+
+To start today's diary from the template, run the following once per day. `-NoClobber` preserves an existing entry.
+
+```powershell
+$today = Get-Date
+$day = $today.ToString('yyyy-MM-dd')
+$folder = Join-Path 'journal' $today.ToString('yyyy/MM')
+$null = New-Item -ItemType Directory -Force -Path $folder
+$journal = Join-Path $folder "$day.md"
+$template = Get-Content -Raw -Encoding UTF8 templates/daily-log.md
+$template.Replace('{{date:YYYY-MM-DD}}', $day) | Out-File -FilePath $journal -Encoding utf8 -NoClobber
+```
+
+Open the repository folder as an Obsidian vault and edit the dated note under `journal/`. To append through the CLI, save your text as a UTF-8 file and pass its path to `writeback-thought`:
+
+```powershell
+python -X utf8 scripts/copilot.py writeback-thought --date $day --title "随手记" --input-file "$env:TEMP\thought.md"
+```
+
+This workflow uses local files. The bundled bedtime hook calls `/usr/bin/python3`, Apple Calendar and Reminders use EventKit, and full AI trace archiving needs separately configured sources. The optional recall indexer also uses Unix file locking.
+
 ## Design Philosophy
 
 > **Do as much as needed, as little as possible.**

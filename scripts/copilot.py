@@ -40,9 +40,9 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-try:
-    from scripts import wechat_import
-except ModuleNotFoundError:  # python3 scripts/copilot.py
+if __package__:
+    from . import wechat_import
+else:  # python scripts/copilot.py
     import wechat_import
 
 # ---------------------------------------------------------------------------

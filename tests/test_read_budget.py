@@ -103,7 +103,7 @@ class TestAuditReadBudget(unittest.TestCase):
         (journal / "memory.md").write_text(("- [2026-09-20] 记忆\n" * 3000), encoding="utf-8")
         (journal / "2026" / "09" / "2026-09-20.md").write_text("#diary\n", encoding="utf-8")
         trace_dir = journal / "ai-conversations" / "2026" / "09"
-        (trace_dir / "2026-09-20-codex-trace.md").write_text("trace\n", encoding="utf-8")
+        (trace_dir / "2026-09-20-codex-trace.md").write_bytes(b"trace\n")
         (trace_dir / "2026-09-19-codex-trace.md").write_text("other day\n", encoding="utf-8")
 
     def tearDown(self) -> None:
@@ -136,7 +136,7 @@ class TestAuditReadBudget(unittest.TestCase):
 
     def test_every_trace_is_listed_even_when_it_fits_one_read(self) -> None:
         trace_dir = self.root / "journal" / "ai-conversations" / "2026" / "09"
-        (trace_dir / "2026-09-20-claude-code-trace.md").write_text("对话\n" * 6000, encoding="utf-8")
+        (trace_dir / "2026-09-20-claude-code-trace.md").write_bytes("对话\n".encode("utf-8") * 6000)
         lines = format_read_budget(audit_read_budget(date(2026, 9, 20)), include_ok=False)
         # Traces have their own section, so the other files' counts leave them out.
         self.assertEqual(lines[0].split(" (")[0], "Read budget: 1 over cap, 1 near cap, 3 ok, 1 missing")
